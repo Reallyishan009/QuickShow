@@ -124,7 +124,6 @@ There is no automated test for booking, payment, seat conflicts or the Inngest j
 1. Add tests for seat availability, booking, the Stripe webhook and the Inngest payment sync.
 2. Make seat reservation atomic (a conditional update or a transaction).
 3. Use `VITE_CURRENCY` on the server too, and add real return codes to the admin routes.
-4. Restrict CORS and remove the debug routes and page.
 5. Fix the lint errors and add `.env.example` files.
 
 ## How AI was used
