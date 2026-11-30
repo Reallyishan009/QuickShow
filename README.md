@@ -20,7 +20,6 @@ Every number below comes from a real run on 2026-11-30, in this repository.
 | Code | about 4,800 lines of JavaScript and JSX written by the author |
 | Server | Express 5, 5 route groups, 4 models, 8 Inngest functions, 1 Stripe webhook |
 | Client | React 19, Vite, Tailwind 4; 11 public pages and 4 admin pages in an admin layout |
-| Committed `node_modules` | **1,781 files of `server/node_modules` are tracked in git** (see "Honest limits") |
 | Deployed | the client is at the link above; the API is deployed to Vercel (`server/vercel.json`) |
 
 ## Who it is for
@@ -113,7 +112,6 @@ There is no automated test for booking, payment, seat conflicts or the Inngest j
 ## Honest limits
 
 - **No tests.** Booking and payment logic is unverified by automation.
-- **`server/node_modules` is committed** (1,781 tracked files). It should be removed from git and ignored.
 - **Client lint is red** (13 errors).
 - **Seat locking is not atomic.** Availability is checked, then the booking and seats are written in separate steps, so two simultaneous requests for the same seat could both pass the check.
 - **Payments are in Stripe test mode.** The currency in the Stripe line item is hard-coded to `usd` even though the client has a `VITE_CURRENCY` setting.
@@ -125,11 +123,10 @@ There is no automated test for booking, payment, seat conflicts or the Inngest j
 ## What is left to do
 
 1. Add tests for seat availability, booking, the Stripe webhook and the Inngest payment sync.
-2. Remove `server/node_modules` from git and add it to `.gitignore`.
-3. Make seat reservation atomic (a conditional update or a transaction).
-4. Use `VITE_CURRENCY` on the server too, and add real return codes to the admin routes.
-5. Restrict CORS and remove the debug routes and page.
-6. Fix the lint errors and add `.env.example` files.
+2. Make seat reservation atomic (a conditional update or a transaction).
+3. Use `VITE_CURRENCY` on the server too, and add real return codes to the admin routes.
+4. Restrict CORS and remove the debug routes and page.
+5. Fix the lint errors and add `.env.example` files.
 
 ## How AI was used
 
