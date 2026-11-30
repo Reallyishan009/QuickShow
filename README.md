@@ -1,147 +1,79 @@
-# 🎬 QuickShow - Movie Ticket Booking Platform
+# QuickShow
 
-> A modern, full-stack movie ticket booking application that brings the cinema experience to your fingertips.
+**Book movie tickets online: pick a movie, a show time and your seats, pay with Stripe, get an email.**
 
-![QuickShow](https://img.shields.io/badge/QuickShow-Movie%20Booking-red?style=for-the-badge&logo=movie)
-![React](https://img.shields.io/badge/React-19.1.0-blue?style=for-the-badge&logo=react)
-![Node.js](https://img.shields.io/badge/Node.js-Express-green?style=for-the-badge&logo=node.js)
-![MongoDB](https://img.shields.io/badge/MongoDB-Database-brightgreen?style=for-the-badge&logo=mongodb)
-
-## 🎯 About QuickShow
-
-QuickShow is a comprehensive movie ticket booking platform inspired by BookMyShow, designed to provide users with a seamless cinema experience. From browsing the latest movies to booking seats and making payments, QuickShow handles the entire movie-going journey.
+QuickShow is a full-stack movie ticket booking site in the style of BookMyShow. Visitors browse what is playing (movie data and trailers come from TMDB), choose a date and time, pick up to five seats on a seat map, and pay through Stripe Checkout. The booking is held while payment is pending, confirmed when Stripe says it is paid, and an email goes out. An admin adds shows from TMDB and watches bookings and revenue.
 
 Live demo: https://quickshow-sigma.vercel.app/
 
-## ✨ Key Features
+It is a portfolio project, built by one developer over 78 commits before this README (2025-08-01 to 2026-11-30). Payments run in Stripe's test mode (the app shows test card information on the payment page), so no real money moves.
 
-### 🎭 **For Movie Lovers**
+## Status at a glance
 
-- **🎬 Browse Latest Movies** - Discover now-showing movies with rich details
-- **📺 Watch Trailers** - Dynamic trailer section powered by TMDB API
-- **🎫 Smart Booking** - Intuitive seat selection; seats already booked are shown as taken
-- **💳 Secure Payments** - Stripe-powered payment processing
-- **📧 Instant Confirmations** - Automated email confirmations with beautiful templates
-- **📱 My Bookings** - Track all your movie bookings and payment status
-- **❤️ Favorites** - Save and manage your favorite movies
-- **📱 Responsive Design** - Perfect experience on any device
+Every number below comes from a real run on 2026-11-30, in this repository.
 
-### 👨‍💼 **For Administrators**
+| What | Result |
+|---|---|
+| Client build | `npm run build` in `client` succeeds: one JS file of 302 kB (94.8 kB gzipped) and one CSS file of 41.7 kB (7.6 kB gzipped) |
+| Client lint | `npm run lint` in `client`: 32 problems (13 errors, 19 warnings) |
+| Tests | none: neither package has a test script |
+| Code | about 4,800 lines of JavaScript and JSX written by the author |
+| Server | Express 5, 5 route groups, 4 models, 8 Inngest functions, 1 Stripe webhook |
+| Client | React 19, Vite, Tailwind 4; 11 public pages and 4 admin pages in an admin layout |
+| Committed `node_modules` | **1,781 files of `server/node_modules` are tracked in git** (see "Honest limits") |
+| Deployed | the client is at the link above; the API is deployed to Vercel (`server/vercel.json`) |
 
-- **📊 Analytics Dashboard** - Real-time booking statistics and revenue tracking
-- **🎬 Show Management** - Add new shows with automatic TMDB data integration
-- **👥 User Management** - View and manage user bookings
-- **💰 Revenue Insights** - Track earnings and booking trends
+## Who it is for
 
-## 🛠️ Technology Stack
+- **A moviegoer:** browse movies and trailers, pick a show and seats, pay, see bookings, save favourites.
+- **The cinema admin:** add shows, see all shows and bookings, read revenue and booking counts on a dashboard. Admin access is a Clerk user with `privateMetadata.role = "admin"`, checked by the server on every admin route.
 
-### **Frontend**
+## What you can do
 
-```
-React 19          → Modern UI framework
-Tailwind CSS      → Utility-first styling
-React Router      → Client-side routing
-Clerk             → Authentication & user management
-Axios             → HTTP client
-React Player      → Video player for trailers
-Lucide React      → Beautiful icons
-React Hot Toast   → Elegant notifications
-```
+- **Browse.** Now-showing movies, releases, theatres, movie details with cast and a trailer player (React Player), TMDB-backed detail pages.
+- **Book.** Choose a date and time, then pick seats on `SeatLayout` (at most 5 per booking). The server checks the seats are free and marks them occupied on the show.
+- **Pay.** The server creates a Stripe Checkout session that expires after 30 minutes. Stripe webhooks mark the booking paid.
+- **Recover from missed webhooks.** An Inngest job runs every 30 seconds, looks at unpaid bookings from the last 24 hours and asks Stripe whether each session was paid. If the session has expired unpaid, another Inngest job frees the seats and deletes the booking.
+- **Get email.** A booking confirmation, show reminders and a "new show added" notification, sent with Nodemailer over Brevo SMTP through Inngest.
+- **Keep favourites** and see **My Bookings**.
+- **Sign in** with Clerk; Clerk user events create, update and delete the matching user documents through Inngest.
+- **Admin.** Add shows from TMDB's now-playing list, list shows, list bookings, dashboard totals.
 
-### **Backend**
+## Architecture
 
 ```
-Node.js           → JavaScript runtime
-Express.js        → Web application framework
-MongoDB           → NoSQL database
-Mongoose          → MongoDB object modeling
-Stripe            → Payment processing
-Clerk             → Authentication backend
-Inngest           → Background job processing
-Nodemailer        → Email service integration
-TMDB API          → Movie data and images
+React 19 + Vite + Tailwind 4 + Clerk  ->  Express 5 API  ->  MongoDB (Mongoose 8)
+        (Vercel)                           |- Stripe Checkout + webhook
+                                           |- Inngest (user sync, emails, payment sync, seat release)
+                                           |- TMDB API (movies, trailers)
 ```
 
-### **Services & APIs**
+| Path | What it holds |
+|---|---|
+| `client/src/pages` | Home, Movies, MovieDetails, TMDBMovieDetails, SeatLayout, MyBookings, Favorite, Releases, Theaters, PaymentSuccess, Debug, and `admin/` (DashBoard, AddShows, ListShows, ListBookings, Layout) |
+| `client/src/context/AppContext.jsx` | User, shows, favourites and admin state |
+| `server/models` | `Movie`, `Show` (with an `occupiedSeats` map), `Booking`, `User` |
+| `server/routes` | `/api/show`, `/api/booking`, `/api/admin`, `/api/user`, `/api/debug`, plus `/api/stripe` (webhook) and `/api/inngest` |
+| `server/inngest/index.js` | User sync from Clerk, release seats, booking confirmation email, show reminders, new show notifications, payment auto-sync |
+| `server/configs` | Database and Nodemailer setup |
 
+## Run it locally
+
+Requires Node 18 or newer, MongoDB, and accounts for Clerk, Stripe, TMDB, Inngest and an SMTP provider (Brevo).
+
+```bash
+cd server
+npm install
+# create server/.env, see below
+npm run server        # nodemon; or: npm start
+
+cd client
+npm install
+# create client/.env, see below
+npm run dev
 ```
-TMDB API          → Movie data, trailers, cast information
-Stripe            → Payment processing and webhooks
-Clerk             → User authentication and management
-Brevo (SendinBlue)→ Email delivery service
-Inngest           → Background jobs and email automation
-MongoDB Atlas     → Cloud database hosting
-Vercel            → Deployment and hosting
-```
 
-## 🎨 How I Built It
-
-### **1. Frontend Architecture**
-
-- **Component-Based Design**: Modular React components for reusability
-- **Context API**: `AppContext` holds user, shows, favorites and admin state
-- **Responsive Design**: Mobile-first approach with Tailwind CSS
-
-### **2. Backend Architecture**
-
-- **RESTful API**: Clean API design with proper HTTP methods
-- **MVC Pattern**: Organized controllers, models, and routes
-- **Middleware**: Authentication, CORS, and error handling
-- **Database Design**: Optimized schemas for movies, shows, bookings, and users
-
-### **3. Payment Integration**
-
-- **Stripe Checkout**: Secure payment processing
-- **Webhook Handling**: Real-time payment status updates
-- **Auto-Sync**: An Inngest job checks unpaid bookings from the last 24 hours against Stripe every 30 seconds
-- **Seat release**: Stripe sessions expire after 30 minutes; an Inngest job then releases the seats and deletes the unpaid booking
-
-### **4. Email System**
-
-- **Booking confirmations** sent through Inngest, using Nodemailer over Brevo SMTP
-- **Show reminders** and **new show notifications** as scheduled Inngest jobs
-
-### **5. Movie Data Integration**
-
-- **TMDB API**: Real-time movie data, images, and trailers
-- **Dynamic Content**: Auto-updating movie information
-
-## 🚀 Getting Started
-
-### **Quick Setup**
-
-1. **Clone the repository**
-
-   ```bash
-   git clone https://github.com/Reallyishan009/QuickShow.git
-   cd QuickShow
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   # Frontend
-   cd client && npm install
-
-   # Backend
-   cd ../server && npm install
-   ```
-
-3. **Configure environment variables**
-
-   - Create a `.env` file in both `client/` and `server/` (the variables are listed below)
-
-4. **Start the application**
-
-   ```bash
-   # Backend (Terminal 1)
-   cd server && npm run server
-
-   # Frontend (Terminal 2)
-   cd client && npm run dev
-   ```
-
-### **Environment Variables**
+There are no `.env.example` files, so the variables are listed here.
 
 `server/.env`:
 
@@ -167,67 +99,42 @@ VITE_TMDB_API_KEY=
 VITE_TMDB_IMAGE_BASE_URL=
 ```
 
-Point Stripe webhooks at `/api/stripe` and an Inngest endpoint at `/api/inngest` on the server.
+Point a Stripe webhook at `/api/stripe` and an Inngest endpoint at `/api/inngest` on the server. Give your own Clerk user `role: admin` in its private metadata to reach the admin pages.
 
-## 🎯 Core Functionality
+## Verify it yourself
 
-### **User Journey**
+| Command | What it does |
+|---|---|
+| `cd client && npm run build` | Production build (succeeds) |
+| `cd client && npm run lint` | ESLint (reports 13 errors today) |
 
-1. **Discover** → Browse movies and watch trailers
-2. **Select** → Choose movie, date, and time
-3. **Book** → Select seats (up to 5 per booking)
-4. **Pay** → Secure payment via Stripe
-5. **Confirm** → Receive email confirmation
-6. **Enjoy** → Show up and enjoy the movie!
+There is no automated test for booking, payment, seat conflicts or the Inngest jobs, so none of those has been checked by a script. No check here touches Stripe, TMDB, Clerk or Brevo.
 
-### **Admin Workflow**
+## Honest limits
 
-1. **Add Movies** → Use TMDB ID to add new shows
-2. **Monitor** → Track bookings and revenue
-3. **Manage** → View and manage all user bookings
+- **No tests.** Booking and payment logic is unverified by automation.
+- **`server/node_modules` is committed** (1,781 tracked files). It should be removed from git and ignored.
+- **Client lint is red** (13 errors).
+- **Seat locking is not atomic.** Availability is checked, then the booking and seats are written in separate steps, so two simultaneous requests for the same seat could both pass the check.
+- **Payments are in Stripe test mode.** The currency in the Stripe line item is hard-coded to `usd` even though the client has a `VITE_CURRENCY` setting.
+- **CORS is open** (`cors()` with no allowlist), the debug routes (`/api/debug`) are still mounted, and a `Debug` page is still in the client.
+- **Admin errors return HTTP 200** with `success: false`, so a failed admin call looks successful to a status-code check.
+- **The `payment auto-sync` job runs every 30 seconds** and loads every unpaid booking from the last day; this is fine for a demo and expensive for a busy site.
+- **No `.env.example`.**
 
-## 🎨 Design Philosophy
+## What is left to do
 
-- **User-Centric**: Intuitive interface designed for movie lovers
-- **Performance**: Fast loading with optimized API calls
-- **Reliability**: Robust error handling and fallback systems
-- **Security**: Secure authentication and payment processing
-- **Scalability**: Built to handle growing user base
+1. Add tests for seat availability, booking, the Stripe webhook and the Inngest payment sync.
+2. Remove `server/node_modules` from git and add it to `.gitignore`.
+3. Make seat reservation atomic (a conditional update or a transaction).
+4. Use `VITE_CURRENCY` on the server too, and add real return codes to the admin routes.
+5. Restrict CORS and remove the debug routes and page.
+6. Fix the lint errors and add `.env.example` files.
 
-## 🔧 Technical Highlights
+## How AI was used
 
-- **Seat booking** with conflict checks against already booked seats
-- **Automatic Payment Verification** with 30-second sync
-- **Dynamic Trailer Integration** from TMDB API
-- **Professional Email Templates** with booking details
-- **Admin Dashboard** with booking and revenue statistics
-- **Responsive Design** for all screen sizes
+The repository has no AI configuration files. Commit trailers from earlier work do not mention an assistant, so no claim is made about AI use in the original code.
 
-## 🌟 What Makes It Special
+## License
 
-- **Seamless UX**: From browsing to booking in just a few clicks
-- **Always current**: Booking status is verified against Stripe automatically
-- **Professional Emails**: Beautiful confirmation emails with all details
-- **Admin Insights**: Dashboard with bookings and revenue
-
-## 🚀 Deployment
-
-This app is ready for deployment on:
-
-- **Frontend**: Vercel, Netlify, or any static hosting
-- **Backend**: Vercel, Railway, Heroku, or any Node.js hosting
-- **Database**: MongoDB Atlas or any MongoDB hosting
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📄 License
-
-MIT. Note: the repository does not yet contain a `LICENSE` file.
-
----
-
-**🎬 Built with passion for cinema and modern web technologies**
-
-_QuickShow - Where every movie night begins_ ✨
+No license file is in the repository yet (an earlier README linked one that does not exist). All rights are reserved by default until one is added.
