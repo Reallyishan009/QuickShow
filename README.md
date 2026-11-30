@@ -11,7 +11,7 @@
 
 QuickShow is a comprehensive movie ticket booking platform inspired by BookMyShow, designed to provide users with a seamless cinema experience. From browsing the latest movies to booking seats and making payments, QuickShow handles the entire movie-going journey.
 
-Live Link: QuickShow[https://quickshow-sigma.vercel.app/]
+Live demo: https://quickshow-sigma.vercel.app/
 
 ## ✨ Key Features
 
@@ -19,7 +19,7 @@ Live Link: QuickShow[https://quickshow-sigma.vercel.app/]
 
 - **🎬 Browse Latest Movies** - Discover now-showing movies with rich details
 - **📺 Watch Trailers** - Dynamic trailer section powered by TMDB API
-- **🎫 Smart Booking** - Intuitive seat selection with real-time availability
+- **🎫 Smart Booking** - Intuitive seat selection; seats already booked are shown as taken
 - **💳 Secure Payments** - Stripe-powered payment processing
 - **📧 Instant Confirmations** - Automated email confirmations with beautiful templates
 - **📱 My Bookings** - Track all your movie bookings and payment status
@@ -79,8 +79,7 @@ Vercel            → Deployment and hosting
 ### **1. Frontend Architecture**
 
 - **Component-Based Design**: Modular React components for reusability
-- **Context API**: Global state management for user data and app state
-- **Custom Hooks**: Reusable logic for API calls and data fetching
+- **Context API**: `AppContext` holds user, shows, favorites and admin state
 - **Responsive Design**: Mobile-first approach with Tailwind CSS
 
 ### **2. Backend Architecture**
@@ -94,22 +93,18 @@ Vercel            → Deployment and hosting
 
 - **Stripe Checkout**: Secure payment processing
 - **Webhook Handling**: Real-time payment status updates
-- **Auto-Sync**: Fallback payment verification system
-- **Error Handling**: Comprehensive error management
+- **Auto-Sync**: An Inngest job checks unpaid bookings from the last 24 hours against Stripe every 30 seconds
+- **Seat release**: Stripe sessions expire after 30 minutes; an Inngest job then releases the seats and deletes the unpaid booking
 
 ### **4. Email System**
 
-- **Automated Confirmations**: Beautiful HTML email templates
-- **Background Processing**: Inngest for reliable email delivery
-- **Retry Logic**: Ensures emails are delivered successfully
-- **Professional Design**: Branded email templates with booking details
+- **Booking confirmations** sent through Inngest, using Nodemailer over Brevo SMTP
+- **Show reminders** and **new show notifications** as scheduled Inngest jobs
 
 ### **5. Movie Data Integration**
 
 - **TMDB API**: Real-time movie data, images, and trailers
 - **Dynamic Content**: Auto-updating movie information
-- **Fallback System**: Graceful handling of API failures
-- **Optimized Caching**: Efficient data fetching and storage
 
 ## 🚀 Getting Started
 
@@ -134,8 +129,7 @@ Vercel            → Deployment and hosting
 
 3. **Configure environment variables**
 
-   - Copy `.env.example` files in both client and server directories
-   - Fill in your API keys and configuration
+   - Create a `.env` file in both `client/` and `server/` (the variables are listed below)
 
 4. **Start the application**
 
@@ -149,7 +143,31 @@ Vercel            → Deployment and hosting
 
 ### **Environment Variables**
 
-Check `.env.example` files in both `client/` and `server/` directories for required configuration.
+`server/.env`:
+
+```
+MONGODB_URI=
+CLERK_SECRET_KEY=
+CLERK_PUBLISHABLE_KEY=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+TMDB_API_KEY=
+SMTP_USER=
+SMTP_PASS=
+SENDER_EMAIL=
+```
+
+`client/.env`:
+
+```
+VITE_BASE_URL=
+VITE_CLERK_PUBLISHABLE_KEY=
+VITE_CURRENCY=
+VITE_TMDB_API_KEY=
+VITE_TMDB_IMAGE_BASE_URL=
+```
+
+Point Stripe webhooks at `/api/stripe` and an Inngest endpoint at `/api/inngest` on the server.
 
 ## 🎯 Core Functionality
 
@@ -178,21 +196,19 @@ Check `.env.example` files in both `client/` and `server/` directories for requi
 
 ## 🔧 Technical Highlights
 
-- **Real-time Seat Booking** with conflict prevention
+- **Seat booking** with conflict checks against already booked seats
 - **Automatic Payment Verification** with 30-second sync
 - **Dynamic Trailer Integration** from TMDB API
 - **Professional Email Templates** with booking details
-- **Admin Dashboard** with live statistics
+- **Admin Dashboard** with booking and revenue statistics
 - **Responsive Design** for all screen sizes
-- **Error Boundaries** and graceful failure handling
 
 ## 🌟 What Makes It Special
 
 - **Seamless UX**: From browsing to booking in just a few clicks
-- **Real-time Updates**: Live seat availability and booking status
+- **Always current**: Booking status is verified against Stripe automatically
 - **Professional Emails**: Beautiful confirmation emails with all details
-- **Smart Fallbacks**: Works even when external APIs fail
-- **Admin Insights**: Comprehensive dashboard for business management
+- **Admin Insights**: Dashboard with bookings and revenue
 
 ## 🚀 Deployment
 
@@ -208,7 +224,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📄 License
 
-This project is open source and available under the [MIT License](LICENSE).
+MIT. Note: the repository does not yet contain a `LICENSE` file.
 
 ---
 
