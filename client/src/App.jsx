@@ -8,7 +8,6 @@ import MyBookings from './pages/MyBookings.jsx'
 import Favorite from './pages/Favorite.jsx'
 import Releases from './pages/Releases.jsx'
 import Theaters from './pages/Theaters.jsx'
-import Debug from './pages/Debug.jsx'
 import PaymentSuccess from './pages/PaymentSuccess.jsx'
 import { Toaster } from 'react-hot-toast'
 import Footer from './components/Footer.jsx'
@@ -45,7 +44,6 @@ const App = () => {
         <Route path='/releases' element={<Releases/>} />
         <Route path='/theaters' element={<Theaters/>} />
         <Route path='/favorite' element={<Favorite/>} />
-        <Route path='/debug' element={<Debug/>} />
         <Route path='/payment-success' element={<PaymentSuccess/>} />
         <Route path='/payment-success/' element={<PaymentSuccess/>} />
         <Route path='/admin/*' element={user ? <Layout/> : (

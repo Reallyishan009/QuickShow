@@ -9,7 +9,6 @@ import showRouter from './routes/showRoutes.js';
 import bookingRouter from './routes/bookingRoutes.js';
 import adminRouter from './routes/adminRoutes.js';
 import userRouter from './routes/userRoutes.js';
-import debugRouter from './routes/debugRoutes.js';
 import { stripeWebhooks } from './controllers/stripeWebhooks.js';
 
 const app = express();
@@ -22,7 +21,9 @@ app.use('/api/stripe', express.raw({type: 'application/json'}), stripeWebhooks)
 
 // Middleware
 app.use(express.json())
-app.use(cors())
+// Browsers may only call the API from these origins (FRONTEND_URL can add more, comma-separated)
+const allowedOrigins = ['https://quickshow-sigma.vercel.app', 'http://localhost:5173', ...(process.env.FRONTEND_URL || '').split(',').map(o => o.trim().replace(/\/$/, '')).filter(Boolean)]
+app.use(cors({ origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)) }))
 app.use(clerkMiddleware())
 
 
@@ -33,7 +34,6 @@ app.use('/api/show', showRouter)
 app.use('/api/booking', bookingRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/user', userRouter)
-app.use('/api/debug', debugRouter)
 
 
 app.listen(port, ()=> console.log(`Server listening at http://localhost:${port}`));

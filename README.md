@@ -18,7 +18,7 @@ Every number below comes from a real run on 2026-11-30, in this repository.
 | Client lint | `npm run lint` in `client`: 32 problems (13 errors, 19 warnings) |
 | Tests | none: neither package has a test script |
 | Code | about 4,800 lines of JavaScript and JSX written by the author |
-| Server | Express 5, 5 route groups, 4 models, 8 Inngest functions, 1 Stripe webhook |
+| Server | Express 5, 4 route groups, 4 models, 8 Inngest functions, 1 Stripe webhook |
 | Client | React 19, Vite, Tailwind 4; 11 public pages and 4 admin pages in an admin layout |
 | Deployed | the client is at the link above; the API is deployed to Vercel (`server/vercel.json`) |
 
@@ -49,10 +49,10 @@ React 19 + Vite + Tailwind 4 + Clerk  ->  Express 5 API  ->  MongoDB (Mongoose 8
 
 | Path | What it holds |
 |---|---|
-| `client/src/pages` | Home, Movies, MovieDetails, TMDBMovieDetails, SeatLayout, MyBookings, Favorite, Releases, Theaters, PaymentSuccess, Debug, and `admin/` (DashBoard, AddShows, ListShows, ListBookings, Layout) |
+| `client/src/pages` | Home, Movies, MovieDetails, TMDBMovieDetails, SeatLayout, MyBookings, Favorite, Releases, Theaters, PaymentSuccess, and `admin/` (DashBoard, AddShows, ListShows, ListBookings, Layout) |
 | `client/src/context/AppContext.jsx` | User, shows, favourites and admin state |
 | `server/models` | `Movie`, `Show` (with an `occupiedSeats` map), `Booking`, `User` |
-| `server/routes` | `/api/show`, `/api/booking`, `/api/admin`, `/api/user`, `/api/debug`, plus `/api/stripe` (webhook) and `/api/inngest` |
+| `server/routes` | `/api/show`, `/api/booking`, `/api/admin`, `/api/user`, plus `/api/stripe` (webhook) and `/api/inngest` |
 | `server/inngest/index.js` | User sync from Clerk, release seats, booking confirmation email, show reminders, new show notifications, payment auto-sync |
 | `server/configs` | Database and Nodemailer setup |
 
@@ -98,7 +98,7 @@ VITE_TMDB_API_KEY=
 VITE_TMDB_IMAGE_BASE_URL=
 ```
 
-Point a Stripe webhook at `/api/stripe` and an Inngest endpoint at `/api/inngest` on the server. Give your own Clerk user `role: admin` in its private metadata to reach the admin pages.
+Point a Stripe webhook at `/api/stripe` and an Inngest endpoint at `/api/inngest` on the server. Browsers may call the API only from the deployed client, `http://localhost:5173` and any origin listed in `FRONTEND_URL` (comma-separated). Give your own Clerk user `role: admin` in its private metadata to reach the admin pages.
 
 ## Verify it yourself
 
@@ -115,7 +115,6 @@ There is no automated test for booking, payment, seat conflicts or the Inngest j
 - **Client lint is red** (13 errors).
 - **Seat locking is not atomic.** Availability is checked, then the booking and seats are written in separate steps, so two simultaneous requests for the same seat could both pass the check.
 - **Payments are in Stripe test mode.** The currency in the Stripe line item is hard-coded to `usd` even though the client has a `VITE_CURRENCY` setting.
-- **CORS is open** (`cors()` with no allowlist), the debug routes (`/api/debug`) are still mounted, and a `Debug` page is still in the client.
 - **Admin errors return HTTP 200** with `success: false`, so a failed admin call looks successful to a status-code check.
 - **The `payment auto-sync` job runs every 30 seconds** and loads every unpaid booking from the last day; this is fine for a demo and expensive for a busy site.
 - **No `.env.example`.**
